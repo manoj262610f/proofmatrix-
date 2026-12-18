@@ -1,0 +1,10 @@
+name = "proofmatrix-ai"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[vars]
+APP_NAME = "PROOFMATRIX AI"
+# Configure GEMINI_API_KEY via Cloudflare Pages Dashboard -> Settings -> Environment Variables (Secret)
+# Optional: GEMINI_MODEL = "gemini-4-hydrogen"
+

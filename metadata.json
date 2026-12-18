@@ -1,0 +1,6 @@
+{
+  "name": "PROOFMATRIX AI",
+  "description": "Deterministic evidence-reasoning, policy-intelligence, and adversarial document analysis platform for the KLYMB.AI Context War challenge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

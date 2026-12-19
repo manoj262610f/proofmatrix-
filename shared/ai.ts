@@ -53,7 +53,7 @@ export function getAiStatus(env?: RuntimeEnv): AiStatusResponse {
     status: configured ? 'configured' : 'not_configured',
     message: configured
       ? `Gemini AI assistance is configured using model "${model}" (server-side). Deterministic engine remains the decision authority.`
-      : 'AI service is not configured. Set GEMINI_API_KEY in server environment / Cloudflare Pages secrets to enable AI analysis. Deterministic decisions continue working without AI.',
+      : 'AI service is not configured. Set GEMINI_API_KEY in server environment / Cloudflare Worker secrets to enable AI analysis. Deterministic decisions continue working without AI.',
   };
 }
 

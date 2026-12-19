@@ -4,7 +4,7 @@ const MAX_HISTORY_ENTRIES = 100;
 const MAX_SNAPSHOT_ENTRIES = 30;
 
 /**
- * Ephemeral in-memory history store compatible with both Cloudflare Pages Functions
+ * Ephemeral in-memory history store compatible with both Cloudflare Workers
  * isolates and local Express preview server. Clears on cold start or DELETE.
  */
 const history: InvestigationHistoryEntry[] = [];

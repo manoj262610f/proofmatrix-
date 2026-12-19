@@ -285,18 +285,59 @@ async function run() {
   assert.equal(optRes.status, 204);
   console.log('[API] CORS preflight & 404 handling -> OK');
 
-  // 5. Cloudflare Pages config sanity checks
-  const { readFileSync } = await import('node:fs');
+  // 5. Cloudflare Workers with Static Assets config & entry-point checks
+  const { readFileSync, existsSync } = await import('node:fs');
   const headersCfg = readFileSync('public/_headers', 'utf8');
   assert.ok(headersCfg.includes('X-Content-Type-Options: nosniff'));
   assert.ok(headersCfg.includes('Referrer-Policy: strict-origin-when-cross-origin'));
   assert.ok(headersCfg.includes('Cache-Control: no-store'));
-  const redirectsCfg = readFileSync('public/_redirects', 'utf8');
-  assert.ok(redirectsCfg.includes('/* /index.html 200'));
-  assert.ok(!redirectsCfg.includes('/api/* /api/:splat'), 'Redundant self-referencing /api/* redirect must be absent');
-  const { existsSync } = await import('node:fs');
+
+  const wranglerCfg = readFileSync('wrangler.toml', 'utf8');
+  assert.ok(wranglerCfg.includes('name = "proofmatrix"'), 'wrangler.toml must target Worker name proofmatrix');
+  assert.ok(wranglerCfg.includes('main = "worker/index.ts"'), 'wrangler.toml must specify Worker entry point');
+  assert.ok(wranglerCfg.includes('[assets]'), 'wrangler.toml must declare [assets] block');
+  assert.ok(wranglerCfg.includes('directory = "./dist"'), 'wrangler.toml must serve ./dist static assets');
+  assert.ok(
+    wranglerCfg.includes('not_found_handling = "single-page-application"'),
+    'wrangler.toml must enable SPA fallback'
+  );
+  assert.ok(!wranglerCfg.includes('pages_build_output_dir'), 'wrangler.toml must not use Pages config');
+  assert.ok(!existsSync('functions/api/[[path]].ts'), 'Legacy Pages Function should be removed');
+  assert.ok(!existsSync('public/_redirects'), 'Legacy Pages _redirects should be removed for Workers SPA fallback');
   assert.ok(existsSync('public/favicon.svg'), 'public/favicon.svg must exist');
-  console.log('[Config] public/_headers, public/_redirects & public/favicon.svg -> OK');
+
+  // Verify Worker entry routing (API -> shared router, non-API -> ASSETS binding)
+  const workerModule = await import('../worker/index.ts');
+  const worker = workerModule.default;
+  let assetCalls = 0;
+  const mockEnv = {
+    ASSETS: {
+      async fetch(req: Request | string) {
+        assetCalls++;
+        const reqUrl = typeof req === 'string' ? req : req.url;
+        return new Response(`ASSET:${new URL(reqUrl).pathname}`, { status: 200 });
+      },
+    },
+  };
+  const workerHealth = await worker.fetch(new Request(`${base}/api/health`), mockEnv);
+  assert.equal(workerHealth.status, 200);
+  assert.equal(assetCalls, 0, '/api/* must bypass ASSETS and hit Worker router');
+  const workerCw = await worker.fetch(
+    new Request(`${base}/api/context-war`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(CANONICAL_30_DOC_SCENARIO),
+    }),
+    mockEnv
+  );
+  assert.equal(workerCw.status, 200);
+  const workerCwJson = (await workerCw.json()) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(workerCwJson).sort(), ['decision', 'evidence']);
+  const workerSpa = await worker.fetch(new Request(`${base}/investigations`), mockEnv);
+  assert.equal(workerSpa.status, 200);
+  assert.equal(await workerSpa.text(), 'ASSET:/investigations');
+  assert.equal(assetCalls, 1, 'Non-API routes must delegate to ASSETS binding');
+  console.log('[Worker] wrangler.toml, public/_headers, public/favicon.svg & worker/index.ts routing -> OK');
 
   console.log('\nALL TESTS PASSED SUCCESSFULLY.');
 }

@@ -189,3 +189,23 @@ ALL TESTS PASSED SUCCESSFULLY.
 - **Publicly deployed**: Not yet deployed publicly.
 - **Public production tests passed**: Pending public deployment URL.
 
+---
+
+### 7. Cloudflare Workers Deployment Repair (v2.0.0)
+- **Root Cause**: `wrangler.toml` used `pages_build_output_dir = "dist"` and `functions/api/[[path]].ts` (Cloudflare Pages configuration) with no `main` Worker entry point and no `[assets]` block. Running `npx wrangler deploy` on the Cloudflare Worker `proofmatrix` therefore failed with `Missing entry-point to Worker script or to assets directory` and `It seems that you have run wrangler deploy on a Pages project`.
+- **Changes Made**:
+  - Created `worker/index.ts` as the Cloudflare Worker entry point routing `/api` and `/api/*` directly to `handleApiRequest(request, env)` (no Express in the Workers runtime) and serving Vite `./dist` assets with SPA fallback via `env.ASSETS`.
+  - Replaced `wrangler.toml` Pages config with Workers + Static Assets config: `name = "proofmatrix"`, `main = "worker/index.ts"`, `compatibility_date = "2026-01-01"`, `compatibility_flags = ["nodejs_compat"]`, `[assets]` (`directory = "./dist"`, `binding = "ASSETS"`, `not_found_handling = "single-page-application"`, `run_worker_first = ["/api/*"]`), and `[vars]` (`APP_NAME = "PROOFMATRIX AI"`).
+  - Removed legacy `functions/api/[[path]].ts` and `public/_redirects` (SPA fallback is handled natively by `not_found_handling = "single-page-application"`).
+  - Added `wrangler` (`^4.176.0`) to `devDependencies` (synced in `bun.lock`) and added `preview: "wrangler dev"`, `deploy: "wrangler deploy"`, `worker:check: "wrangler deploy --dry-run"`, `typecheck: "tsc --noEmit"`, and `build: "NODE_ENV=production vite build"` scripts.
+  - Updated `tsconfig.json` (removed `"functions"` exclude so `worker/index.ts` is typechecked), `.gitignore` (added `.wrangler/`), `.env.example`, `shared/ai.ts`, `shared/store.ts`, `src/components/views/AiAnalysisView.tsx`, `src/components/views/SettingsView.tsx`, `tests/run-all.ts`, and `README.md` to reflect Cloudflare Workers accurately.
+- **Verification Results**:
+  - `bun install`: `Checked 238 installs across 375 packages (no changes) [16.00ms]` (`wrangler@4.176.0` verified in `bun.lock`).
+  - `bun run typecheck`: exit code `0`.
+  - `NODE_ENV=production bun run build`: `dist/index.html` (`1.70 kB`), `dist/assets/index-4wPjKyJO.css` (`46.06 kB`), `dist/assets/index--NE8Tr3s.js` (`376.32 kB` / `98.40 kB` gzip). Zero `@google/genai` or API key leaks in `dist/`.
+  - `bun run test`: `16/16` benchmarks, `136/136` adversarial, `64/64` reliability, all API/AI/Worker routing/config checks passed.
+  - `npx wrangler deploy --dry-run`: exit code `0`, `Read 6 files from the assets directory /app/applet/dist`, `Total Upload: 1199.48 KiB / gzip: 171.63 KiB`, bindings `env.ASSETS` and `env.APP_NAME`. Zero Pages warnings, zero `express`/`dotenv`/`node:fs`/`createViteServer` references in the Worker bundle.
+  - **Sandbox limitation (honest note)**: Running `npx wrangler dev --local` inside this sandbox container exited with `*** Received signal #4: Illegal instruction` inside `workerd-linux-64` (CPU instruction compatibility of the container VM). Live `workerd` HTTP preview should be tested on a standard machine or after deploying to Cloudflare.
+  - **GitHub push status**: This container has no `.git` repository or GitHub write access (`fatal: not a git repository`), so no push to `manoj262610f/proofmatrix-` (`main`) was performed from the shell. Use AI Studio's GitHub sync action to push the updated files.
+
+

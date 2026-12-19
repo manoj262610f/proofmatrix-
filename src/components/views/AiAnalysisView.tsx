@@ -144,7 +144,7 @@ export function AiAnalysisView({
             <p className="text-slate-600 dark:text-slate-400">
               {aiStatus?.configured
                 ? 'Server-side API credentials are present. Documents are enclosed inside untrusted XML delimiters and cited IDs are verified before display.'
-                : 'Set GEMINI_API_KEY in the server environment or Cloudflare Pages secrets to enable advisory Gemini analysis. The deterministic engine remains fully operational.'}
+                : 'Set GEMINI_API_KEY in the server environment or Cloudflare Worker secrets to enable advisory Gemini analysis. The deterministic engine remains fully operational.'}
             </p>
           </div>
         </div>

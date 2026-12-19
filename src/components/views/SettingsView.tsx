@@ -136,7 +136,7 @@ export function SettingsView({
             </div>
             <div className="flex items-center justify-between py-1.5">
               <span className="text-slate-500 dark:text-slate-400">Deployment Model</span>
-              <span className="text-slate-800 dark:text-slate-200">Single Cloudflare Pages Project</span>
+              <span className="text-slate-800 dark:text-slate-200">Cloudflare Worker with Static Assets</span>
             </div>
           </div>
           {healthError && (
@@ -178,7 +178,7 @@ export function SettingsView({
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            API secrets are never entered in the browser or shipped to client bundles. Configure <span className="font-mono">GEMINI_API_KEY</span> via your server environment or Cloudflare Pages project secrets.
+            API secrets are never entered in the browser or shipped to client bundles. Configure <span className="font-mono">GEMINI_API_KEY</span> via your server environment or Cloudflare Worker secrets.
           </p>
         </section>
       </div>

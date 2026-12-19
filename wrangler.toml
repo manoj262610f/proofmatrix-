@@ -1,10 +1,17 @@
-name = "proofmatrix-ai"
+name = "proofmatrix"
+main = "worker/index.ts"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = "dist"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [vars]
 APP_NAME = "PROOFMATRIX AI"
-# Configure GEMINI_API_KEY via Cloudflare Pages Dashboard -> Settings -> Environment Variables (Secret)
-# Optional: GEMINI_MODEL = "gemini-4-hydrogen"
-
+# Configure secrets in Cloudflare Dashboard:
+# Workers & Pages -> proofmatrix -> Settings -> Variables and Secrets
+# - GEMINI_API_KEY (Secret, required for advisory AI Analysis endpoint)
+# - GEMINI_MODEL (Optional plaintext variable, defaults to "gemini-4-hydrogen")
